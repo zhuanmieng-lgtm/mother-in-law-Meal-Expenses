@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8762d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>三餐記帳本</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  :root{
+    --bg:#fff8f1; --card:#ffffff; --ink:#2b2118; --muted:#8a7a6a;
+    --accent:#e8762d; --accent-dark:#c95f1c; --line:#f0e2d3;
+    --green:#2e9e62; --red:#d64545; --radius:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:var(--bg); color:var(--ink);
+    max-width:520px; margin:0 auto;
+    padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  header h1{font-size:26px;margin:4px 0 2px}
+  header p{margin:0 0 16px;color:var(--muted);font-size:14px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .stat .label{font-size:13px;color:var(--muted)}
+  .stat .value{font-size:26px;font-weight:700;margin-top:4px}
+  .stat .value small{font-size:14px;font-weight:500;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+  .card h2{font-size:17px;margin:0 0 12px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  label:first-of-type{margin-top:0}
+  input[type="date"],input[type="number"],input[type="text"]{
+    width:100%;font-size:16px;padding:12px;border:1px solid var(--line);
+    border-radius:12px;background:#fff;color:var(--ink);appearance:none;
+  }
+  input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .meals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .meals button{
+    font-size:15px;padding:12px 0;border:1px solid var(--line);border-radius:12px;
+    background:#fff;color:var(--ink);cursor:pointer;min-height:48px;
+  }
+  .meals button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .amount-wrap{position:relative}
+  .amount-wrap span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px}
+  .amount-wrap input{padding-left:36px;font-size:20px;font-weight:600}
+  .primary{
+    width:100%;margin-top:16px;padding:15px;font-size:17px;font-weight:700;
+    border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer;min-height:52px;
+  }
+  .primary:active{background:var(--accent-dark)}
+  .ghost{
+    width:100%;margin-top:8px;padding:12px;font-size:15px;border:1px solid var(--line);
+    border-radius:12px;background:#fff;color:var(--muted);cursor:pointer;min-height:48px;
+  }
+  .hidden{display:none!important}
+  .bar-row{display:grid;grid-template-columns:64px 1fr 76px;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+  .bar-track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent);border-radius:5px;transition:width .3s}
+  .bar-amt{text-align:right;font-weight:600}
+  .day{margin:18px 0 8px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+  .day b{color:var(--ink)}
+  .record{
+    display:flex;align-items:center;gap:12px;background:var(--card);
+    border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;
+  }
+  .record .tag{
+    flex:0 0 auto;font-size:13px;font-weight:700;color:var(--accent-dark);
+    background:#fdeee0;border-radius:8px;padding:6px 8px;
+  }
+  .record .note{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .record .amt{font-weight:700;font-size:16px}
+  .record .del{
+    flex:0 0 auto;border:0;background:none;color:var(--red);font-size:20px;
+    width:44px;height:44px;cursor:pointer;border-radius:10px;
+  }
+  .empty{text-align:center;color:var(--muted);padding:28px 0;font-size:15px;line-height:1.7}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px;line-height:1.7}
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(20px);background:#2b2118;color:#fff;
+    padding:12px 20px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;z-index:10;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍚 三餐記帳本</h1>
+  <p>記錄每一餐的花費，資料保存在你的手機裡。</p>
+</header>
+
+<section class="stats">
+  <div class="stat"><div class="label">今日花費</div><div class="value" id="todayTotal">NT$ 0</div></div>
+  <div class="stat"><div class="label">本月花費</div><div class="value" id="monthTotal">NT$ 0</div></div>
+</section>
+
+<section class="card">
+  <h2 id="formTitle">新增紀錄</h2>
+  <label for="dateInput">日期</label>
+  <input type="date" id="dateInput">
+  <label>餐別</label>
+  <div class="meals" id="mealPicker" role="group" aria-label="餐別">
+    <button type="button" data-meal="早餐" aria-pressed="false">早餐</button>
+    <button type="button" data-meal="午餐" aria-pressed="true">午餐</button>
+    <button type="button" data-meal="晚餐" aria-pressed="false">晚餐</button>
+    <button type="button" data-meal="點心" aria-pressed="false">點心</button>
+  </div>
+  <label for="amountInput">金額</label>
+  <div class="amount-wrap"><span>NT$</span>
+    <input type="number" id="amountInput" inputmode="numeric" min="0" step="1" placeholder="0">
+  </div>
+  <label for="noteInput">備註（可留空）</label>
+  <input type="text" id="noteInput" placeholder="例如：雞腿便當、珍珠奶茶" maxlength="60">
+  <button class="primary" id="saveBtn" type="button">新增紀錄</button>
+  <button class="ghost hidden" id="cancelEditBtn" type="button">取消編輯</button>
+</section>
+
+<section class="card">
+  <h2>本月餐別統計</h2>
+  <div id="mealStats"></div>
+</section>
+
+<section>
+  <div id="recordList"></div>
+</section>
+
+<button class="ghost" id="exportBtn" type="button">匯出 CSV 備份</button>
+<button class="ghost" id="backupBtn" type="button">匯出 JSON 備份（可還原）</button>
+<button class="ghost" id="restoreBtn" type="button">匯入 JSON 還原</button>
+<input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
+
+<footer>點紀錄可編輯，點 ✕ 可刪除。<br>在 Chrome 選單選「安裝應用程式」即可加到主畫面。</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "mealCosts.records.v1";
+  var SYNC_URL = "https://script.google.com/macros/s/AKfycbxlhlCz_9cCt71T5AR9YcSSK7c8s6a0T8W2LPha6tXeedDHAF0QdEtaGNd6spe6UdogzA/exec"; // 貼上 Apps Script 部署網址後自動同步
+  var MEALS = ["早餐","午餐","晚餐","點心"];
+  var records = load();
+  if(SYNC_URL){ fetch(SYNC_URL).then(function(r){return r.json();}).then(function(d){
+    if(Array.isArray(d)&&d.length>=records.length){records=d;localStorage.setItem(KEY,JSON.stringify(d));render();}
+  }).catch(function(){}); }
+  if(navigator.storage&&navigator.storage.persist){navigator.storage.persist();}
+  var selectedMeal = "午餐";
+  var editingId = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var dateInput=$("dateInput"), amountInput=$("amountInput"), noteInput=$("noteInput");
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      var data = raw ? JSON.parse(raw) : [];
+      return Array.isArray(data) ? data : [];
+    }catch(e){ return []; }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(records)); }catch(e){}
+    if(SYNC_URL){ fetch(SYNC_URL,{method:"POST",body:JSON.stringify(records)}).catch(function(){}); }
+    try{
+    catch(e){ toast("儲存失敗，瀏覽器空間可能不足"); }
+  }
+  function todayStr(d){
+    d = d || new Date();
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var day = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear()+"-"+m+"-"+day;
+  }
+  function fmt(n){ return "NT$ " + Number(n||0).toLocaleString("zh-TW"); }
+  function esc(s){
+    return String(s||"").replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  var toastTimer=null;
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ t.classList.remove("show"); },2200);
+  }
+
+  function setMeal(meal){
+    selectedMeal = meal;
+    var btns = $("mealPicker").querySelectorAll("button");
+    btns.forEach(function(b){
+      b.setAttribute("aria-pressed", b.dataset.meal===meal ? "true" : "false");
+    });
+  }
+  $("mealPicker").addEventListener("click",function(e){
+    var b = e.target.closest("button[data-meal]");
+    if(b) setMeal(b.dataset.meal);
+  });
+
+  function resetForm(){
+    editingId = null;
+    dateInput.value = todayStr();
+    amountInput.value = "";
+    noteInput.value = "";
+    setMeal("午餐");
+    $("formTitle").textContent = "新增紀錄";
+    $("saveBtn").textContent = "新增紀錄";
+    $("cancelEditBtn").classList.add("hidden");
+  }
+
+  $("saveBtn").addEventListener("click",function(){
+    var amount = Math.round(Number(amountInput.value));
+    if(!dateInput.value){ toast("請選擇日期"); dateInput.focus(); return; }
+    if(!amount || amount<=0){ toast("請輸入正確金額"); amountInput.focus(); return; }
+    if(editingId){
+      records = records.map(function(r){
+        if(r.id!==editingId) return r;
+        return {id:r.id, date:dateInput.value, meal:selectedMeal, amount:amount, note:noteInput.value.trim()};
+      });
+      toast("已更新紀錄");
+    }else{
+      records.push({
+        id: Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+        date: dateInput.value, meal: selectedMeal,
+        amount: amount, note: noteInput.value.trim()
+      });
+      toast("已新增 "+selectedMeal+" "+fmt(amount));
+    }
+    save(); resetForm(); render();
+  });
+  $("cancelEditBtn").addEventListener("click", resetForm);
+  amountInput.addEventListener("keydown",function(e){ if(e.key==="Enter") $("saveBtn").click(); });
+  noteInput.addEventListener("keydown",function(e){ if(e.key==="Enter") $("saveBtn").click(); });
+
+  $("recordList").addEventListener("click",function(e){
+    var delBtn = e.target.closest("button.del");
+    var row = e.target.closest(".record");
+    if(!row) return;
+    var id = row.dataset.id;
+    var rec = records.find(function(r){ return r.id===id; });
+    if(!rec) return;
+    if(delBtn){
+      if(confirm("確定要刪除這筆紀錄嗎？\n"+rec.date+" "+rec.meal+" "+fmt(rec.amount))){
+        records = records.filter(function(r){ return r.id!==id; });
+        if(editingId===id) resetForm();
+        save(); render(); toast("已刪除紀錄");
+      }
+      return;
+    }
+    editingId = id;
+    dateInput.value = rec.date;
+    amountInput.value = rec.amount;
+    noteInput.value = rec.note||"";
+    setMeal(rec.meal);
+    $("formTitle").textContent = "編輯紀錄";
+    $("saveBtn").textContent = "儲存修改";
+    $("cancelEditBtn").classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+
+  $("backupBtn").addEventListener("click",function(){
+    var blob=new Blob([JSON.stringify(records,null,2)],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="meal-costs-backup-"+todayStr()+".json";a.click();URL.revokeObjectURL(a.href);
+  });
+  $("restoreBtn").addEventListener("click",function(){$("restoreFile").click();});
+  $("restoreFile").addEventListener("change",function(e){
+    var f=e.target.files[0];if(!f)return;
+    f.text().then(function(t){var d=JSON.parse(t);if(!Array.isArray(d))throw 0;
+      records=d;save();render();toast("還原完成，共 "+d.length+" 筆");})
+    .catch(function(){toast("還原失敗，檔案格式不正確");});
+    e.target.value="";
+  });
+  $("exportBtn").addEventListener("click",function(){
+    if(!records.length){ toast("目前沒有紀錄可以匯出"); return; }
+    var rows = [["日期","餐別","金額","備註"]];
+    records.slice().sort(function(a,b){ return a.date<b.date?-1:1; })
+      .forEach(function(r){ rows.push([r.date,r.meal,r.amount,r.note||""]); });
+    var csv = "﻿" + rows.map(function(row){
+      return row.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(",");
+    }).join("\r\n");
+    var blob = new Blob([csv],{type:"text/csv;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "三餐記帳-"+todayStr()+".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+  });
+
+  function render(){
+    var today = todayStr();
+    var month = today.slice(0,7);
+    var todaySum=0, monthSum=0;
+    var byMeal={}; MEALS.forEach(function(m){ byMeal[m]=0; });
+    records.forEach(function(r){
+      if(r.date===today) todaySum+=r.amount;
+      if(r.date.slice(0,7)===month){
+        monthSum+=r.amount;
+        if(byMeal.hasOwnProperty(r.meal)) byMeal[r.meal]+=r.amount;
+      }
+    });
+    $("todayTotal").textContent = fmt(todaySum);
+    $("monthTotal").textContent = fmt(monthSum);
+
+    var max = Math.max.apply(null, MEALS.map(function(m){ return byMeal[m]; }).concat([1]));
+    $("mealStats").innerHTML = MEALS.map(function(m){
+      var pct = Math.round(byMeal[m]/max*100);
+      return '<div class="bar-row"><span>'+m+'</span>'+
+        '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div>'+
+        '<span class="bar-amt">'+fmt(byMeal[m])+'</span></div>';
+    }).join("");
+
+    if(!records.length){
+      $("recordList").innerHTML = '<div class="empty">還沒有任何紀錄。<br>在上方輸入第一餐的花費吧！</div>';
+      return;
+    }
+    var sorted = records.slice().sort(function(a,b){
+      if(a.date!==b.date) return a.date<b.date?1:-1;
+      return a.id<b.id?1:-1;
+    });
+    var html="", currentDay=null, daySum=0, dayRows="";
+    function flushDay(){
+      if(currentDay===null) return;
+      html += '<div class="day"><span>'+esc(currentDay)+(currentDay===today?"（今天）":"")+
+              '</span><b>'+fmt(daySum)+'</b></div>' + dayRows;
+    }
+    sorted.forEach(function(r){
+      if(r.date!==currentDay){ flushDay(); currentDay=r.date; daySum=0; dayRows=""; }
+      daySum += r.amount;
+      dayRows += '<div class="record" data-id="'+esc(r.id)+'">'+
+        '<span class="tag">'+esc(r.meal)+'</span>'+
+        '<span class="note">'+esc(r.note||"—")+'</span>'+
+        '<span class="amt">'+fmt(r.amount)+'</span>'+
+        '<button class="del" type="button" aria-label="刪除紀錄">✕</button></div>';
+    });
+    flushDay();
+    $("recordList").innerHTML = html;
+  }
+
+  resetForm();
+  render();
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("./sw.js").catch(function(){ /* 離線功能啟用失敗不影響使用 */ });
+    });
+  }
+})();
+</script>
+</body>
+</html>
