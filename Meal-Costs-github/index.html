@@ -167,8 +167,7 @@
   function save(){
     try{ localStorage.setItem(KEY, JSON.stringify(records)); }catch(e){}
     if(SYNC_URL){ fetch(SYNC_URL,{method:"POST",body:JSON.stringify(records)}).catch(function(){}); }
-    try{
-    catch(e){ toast("儲存失敗，瀏覽器空間可能不足"); }
+
   }
   function todayStr(d){
     d = d || new Date();
