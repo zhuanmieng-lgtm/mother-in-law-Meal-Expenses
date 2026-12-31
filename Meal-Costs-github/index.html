@@ -144,13 +144,13 @@
 (function(){
   "use strict";
   var KEY = "mealCosts.records.v1";
-  var SYNC_URL = "https://script.google.com/macros/s/AKfycbxlhlCz_9cCt71T5AR9YcSSK7c8s6a0T8W2LPha6tXeedDHAF0QdEtaGNd6spe6UdogzA/exec"; // 貼上 Apps Script 部署網址後自動同步
+  var SYNC_URL = "https://script.google.com/macros/s/AKfycbyTBPNcg7ZdPgdUsdoFp8pqfVnlchAmvu7mjWfmPxLEa3bNPkhC8Hpl82mxOQmw-bxX/exec";
   var MEALS = ["早餐","午餐","晚餐","點心"];
   var records = load();
+  if(navigator.storage&&navigator.storage.persist){navigator.storage.persist();}
   if(SYNC_URL){ fetch(SYNC_URL).then(function(r){return r.json();}).then(function(d){
     if(Array.isArray(d)&&d.length>=records.length){records=d;localStorage.setItem(KEY,JSON.stringify(d));render();}
   }).catch(function(){}); }
-  if(navigator.storage&&navigator.storage.persist){navigator.storage.persist();}
   var selectedMeal = "午餐";
   var editingId = null;
 
